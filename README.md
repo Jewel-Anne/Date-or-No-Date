@@ -18,6 +18,7 @@ Built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS 4**, and 
 **For players**
 - Log in, open the link, and play **once**. Replays are blocked, because the answers would be known.
 - If a timer runs out, the game makes the move for you (a random envelope, or "keep" at the end).
+- A romantic soundtrack plays during the game, with sound effects for picking and opening envelopes, a ticking clock in the last seconds, and a heartbeat during the final decision. It's synthesized live with the Web Audio API (no audio files), and a mute button remembers your choice.
 - Download your **date card** and a **replay video** of your game when it's over.
 
 ## How a game works
@@ -40,7 +41,7 @@ All game rules run **on the server**. The browser never receives the content of 
 | Styling | Tailwind CSS 4, `next/font` (Playfair Display, Inter, Great Vibes) |
 | Database and auth | Supabase Postgres + Supabase Auth via `@supabase/ssr` |
 | Validation | Zod |
-| Media | Canvas 2D for the date card, `MediaRecorder` for the replay video |
+| Media | Canvas 2D for the date card, `MediaRecorder` for the replay video, Web Audio API for music |
 | Tests | Vitest |
 | Hosting | Vercel |
 

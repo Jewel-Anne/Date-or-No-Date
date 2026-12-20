@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CountdownRing, useCountdown } from "@/components/Countdown";
 import { Envelope } from "@/components/Envelope";
 import { HeartSeal } from "@/components/Logo";
 import { ResultDownloads } from "@/components/ResultDownloads";
+import { loadMutedPreference, saveMutedPreference, sound } from "@/lib/client/sound";
 import { ENVELOPE_COUNT, ENVELOPE_NUMBERS, type PlayerView, type PublicGame } from "@/lib/types";
 
 type Move = { type: "choose"; number: number } | { type: "eliminate"; number: number } | { type: "decide"; swap: boolean };
@@ -18,14 +19,34 @@ export function GameBoard({ game }: { game: PublicGame }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastOpened, setLastOpened] = useState<{ number: number; idea: string } | null>(null);
+  // The mute button only renders after the game starts, so reading storage here is hydration-safe.
+  const [muted, setMuted] = useState(() => typeof window !== "undefined" && loadMutedPreference());
+
+  useEffect(() => {
+    sound.setMuted(muted);
+    return () => sound.stopMusic();
+    // Apply the saved preference once on mount; toggleMute handles later changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function toggleMute() {
+    const next = !muted;
+    setMuted(next);
+    sound.setMuted(next);
+    saveMutedPreference(next);
+    if (!next && view && view.status !== "finished") sound.start();
+  }
 
   const start = useCallback(async () => {
+    // Audio must start inside the click handler, before any await.
+    sound.start();
     setPending(true);
     setError(null);
     try {
       const res = await fetch(`/api/games/${game.id}/play`, { method: "POST" });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? "Could not start the game.");
+      if ((body as PlayerView).status === "finished") sound.stopMusic();
       setView(body);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not start the game.");
@@ -48,7 +69,12 @@ export function GameBoard({ game }: { game: PublicGame }) {
         const body = await res.json();
         if (!res.ok) throw new Error(body.error ?? "Something went wrong.");
         const next = body as PlayerView;
-        if (move.type === "eliminate") setLastOpened(next.eliminated[next.eliminated.length - 1] ?? null);
+        if (move.type === "choose") sound.select();
+        if (move.type === "eliminate") {
+          setLastOpened(next.eliminated[next.eliminated.length - 1] ?? null);
+          sound.open();
+        }
+        if (move.type === "decide") sound.win();
         setView(next);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -77,6 +103,26 @@ export function GameBoard({ game }: { game: PublicGame }) {
       else if (status === "deciding") void send({ type: "decide", swap: false }, true);
     },
     !timed || pending,
+  );
+
+  useEffect(() => {
+    sound.setMood(status === "deciding" ? "tense" : "calm");
+  }, [status]);
+
+  useEffect(() => {
+    if (timed && !pending && left > 0 && left <= 3) sound.tick();
+  }, [left, timed, pending]);
+
+  const muteButton = view && view.status !== "finished" && (
+    <button
+      type="button"
+      onClick={toggleMute}
+      aria-pressed={muted}
+      aria-label={muted ? "Unmute music" : "Mute music"}
+      className="fixed bottom-5 right-5 z-10 flex h-12 w-12 items-center justify-center rounded-full border border-crimson/50 bg-night/90 text-xl shadow-lg shadow-black/50 backdrop-blur transition hover:border-rose"
+    >
+      <span aria-hidden="true">{muted ? "🔇" : "🎵"}</span>
+    </button>
   );
 
   /* ----------------------------- Intro ----------------------------- */
@@ -130,6 +176,7 @@ export function GameBoard({ game }: { game: PublicGame }) {
   if (view.status === "deciding" && view.finalPair) {
     return (
       <main className="page max-w-3xl space-y-8 py-12 text-center">
+        {muteButton}
         <div className="flex flex-col items-center gap-3">
           <CountdownRing left={left} total={total} />
           <h1 className="font-display text-4xl">Two envelopes left</h1>
@@ -165,6 +212,7 @@ export function GameBoard({ game }: { game: PublicGame }) {
 
   return (
     <main className="page max-w-5xl space-y-8 py-8">
+      {muteButton}
       <div className="flex flex-col items-center gap-3 text-center">
         <CountdownRing left={left} total={total} />
         <h1 className="font-display text-3xl sm:text-4xl">
