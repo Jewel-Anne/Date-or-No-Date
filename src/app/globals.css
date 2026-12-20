@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0b0607;
+  --color-night: #150a0c;
+  --color-wine: #3a0a12;
+  --color-crimson: #b3121f;
+  --color-scarlet: #e0182d;
+  --color-rose: #ff5c74;
+  --color-cream: #f7e9dc;
+  --color-gold: #e2b77a;
+
+  --font-display: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-script: var(--font-greatvibes), cursive;
+
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); }
+    50% { transform: translateY(-8px) rotate(var(--tilt, 0deg)); }
+  }
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 rgb(224 24 45 / 0.55); }
+    100% { box-shadow: 0 0 0 18px rgb(224 24 45 / 0); }
+  }
+}
+
+@layer base {
+  html { color-scheme: dark; }
+  body {
+    @apply bg-ink text-cream font-sans antialiased min-h-dvh;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgb(179 18 31 / 0.35), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 100% 100%, rgb(58 10 18 / 0.7), transparent 70%);
+    background-attachment: fixed;
+  }
+  ::selection { @apply bg-crimson text-cream; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-rose; }
+}
+
+@layer components {
+  .page { @apply mx-auto w-full max-w-6xl px-5; }
+  .card {
+    @apply rounded-2xl border border-crimson/30 bg-night/80 shadow-2xl shadow-black/60 backdrop-blur;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-linear-to-b from-scarlet to-crimson
+      px-6 py-3 font-semibold text-cream shadow-lg shadow-crimson/30 transition
+      hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-cream/20 px-5 py-2.5
+      text-cream/90 transition hover:border-rose hover:text-rose disabled:opacity-50;
+  }
+  .field { @apply flex flex-col gap-1.5 text-sm; }
+  .field > span { @apply text-cream/70; }
+  .field input, .field textarea, .field select {
+    @apply rounded-xl border border-cream/15 bg-ink/70 px-4 py-2.5 text-cream placeholder:text-cream/30
+      outline-none transition focus:border-rose focus:ring-2 focus:ring-rose/30;
+  }
+}
